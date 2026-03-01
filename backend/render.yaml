@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: callcenter-backend
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: ADMIN_PASSWORD
+        sync: false       # set manually in Render dashboard
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false       # paste your Neon connection string
+      - key: FRONTEND_URL
+        sync: false       # paste your Vercel URL

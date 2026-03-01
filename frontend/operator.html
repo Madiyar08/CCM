@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Начало смены — CallCenter</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0c10;--surface:#111318;--surface2:#181c24;--border:#1e2430;
+    --accent:#00e5a0;--accent2:#0091ff;--text:#e8edf5;--muted:#5a6478;
+    --warn:#ffb830;--danger:#ff4560;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,160,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,160,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;}
+  body::after{content:'';position:fixed;top:30%;left:50%;transform:translate(-50%,-50%);width:600px;height:600px;background:radial-gradient(circle,rgba(0,229,160,0.06) 0%,transparent 70%);pointer-events:none;}
+  .card{position:relative;z-index:1;width:100%;max-width:480px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px;box-shadow:0 24px 80px rgba(0,0,0,0.5);}
+  .logo{display:flex;flex-direction:column;align-items:center;margin-bottom:32px;}
+  .logo-badge{background:rgba(0,229,160,0.1);border:1px solid rgba(0,229,160,0.3);color:var(--accent);font-size:10px;letter-spacing:3px;text-transform:uppercase;padding:5px 14px;border-radius:20px;margin-bottom:12px;font-family:'Unbounded',sans-serif;font-weight:600;}
+  .logo-title{font-family:'Unbounded',sans-serif;font-size:22px;font-weight:800;text-align:center;line-height:1.3;}
+  .logo-title span{color:var(--accent);}
+  .logo-sub{margin-top:8px;font-size:11px;color:var(--muted);text-align:center;}
+  .date-display{text-align:center;margin-bottom:26px;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;}
+  .date-display .d-label{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
+  .date-display .d-val{font-family:'Unbounded',sans-serif;font-size:15px;font-weight:600;color:var(--accent);}
+  .date-display .d-time{font-size:11px;color:var(--muted);margin-top:2px;}
+  .form-row{margin-bottom:16px;}
+  .form-row label{display:block;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
+  .form-row select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Space Mono',monospace;font-size:14px;padding:13px 36px 13px 16px;border-radius:10px;outline:none;cursor:pointer;transition:border-color 0.2s;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a6478' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;}
+  .form-row select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,160,0.1);}
+  .form-row select option{background:#1a1d24;}
+  .btn-start{width:100%;padding:16px;background:var(--accent);color:#000;border:none;border-radius:12px;font-family:'Unbounded',sans-serif;font-size:14px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all 0.2s;margin-top:8px;text-transform:uppercase;position:relative;overflow:hidden;}
+  .btn-start::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.15) 0%,transparent 60%);}
+  .btn-start:hover{background:#00ffb3;transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,229,160,0.4);}
+  .btn-start:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+  .success-screen{display:none;text-align:center;}
+  .success-screen.show{display:block;}
+  .form-area.hide{display:none;}
+  .success-icon{width:80px;height:80px;border-radius:50%;background:rgba(0,229,160,0.1);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 20px;animation:popIn 0.4s ease;}
+  @keyframes popIn{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+  .success-title{font-family:'Unbounded',sans-serif;font-size:18px;font-weight:700;color:var(--accent);margin-bottom:8px;}
+  .success-sub{font-size:12px;color:var(--muted);line-height:1.8;margin-bottom:20px;}
+  .success-info{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:20px;text-align:left;}
+  .info-row{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;}
+  .info-row .ik{color:var(--muted);font-size:10px;letter-spacing:1px;text-transform:uppercase;}
+  .info-row .iv{color:var(--text);font-weight:700;}
+  .btn-back{background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-family:'Space Mono',monospace;font-size:11px;padding:10px 20px;border-radius:8px;cursor:pointer;transition:all 0.2s;}
+  .btn-back:hover{border-color:var(--accent);color:var(--accent);}
+  .shifts-today{margin-top:20px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .shifts-header{padding:10px 16px;font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+  .sh-count{background:rgba(0,229,160,0.1);color:var(--accent);border-radius:10px;padding:2px 8px;font-size:11px;font-family:'Unbounded',sans-serif;font-weight:600;}
+  .shift-row{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;font-size:11px;border-bottom:1px solid rgba(30,36,48,0.5);}
+  .shift-row:last-child{border-bottom:none;}
+  .sr-op{color:var(--text);font-weight:700;}
+  .sr-num{color:var(--accent2);font-family:'Unbounded',sans-serif;font-size:10px;}
+  .sr-proj{color:var(--muted);font-size:10px;}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface);border:1px solid var(--accent);color:var(--accent);padding:12px 24px;border-radius:8px;font-size:12px;z-index:999;opacity:0;transition:all 0.3s;white-space:nowrap;}
+  #toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+  #toast.error{border-color:var(--danger);color:var(--danger);}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <div class="logo-badge">CallCenter Monitor</div>
+    <div class="logo-title">Начало<br><span>рабочей смены</span></div>
+    <div class="logo-sub">Заполните форму перед началом работы</div>
+  </div>
+  <div class="date-display">
+    <div class="d-label">Сегодня</div>
+    <div class="d-val" id="dateVal"></div>
+    <div class="d-time" id="timeVal"></div>
+  </div>
+  <div class="form-area" id="formArea">
+    <div class="form-row"><label>👤 Ваше имя</label>
+      <select id="opSelect"><option value="">— загрузка... —</option></select>
+    </div>
+    <div class="form-row"><label>📞 Операторский номер</label>
+      <select id="numSelect"><option value="">— загрузка... —</option></select>
+    </div>
+    <div class="form-row"><label>📁 Проект</label>
+      <select id="projSelect"><option value="">— загрузка... —</option></select>
+    </div>
+    <button class="btn-start" id="btnStart" onclick="startShift()">🟢 &nbsp;Начать смену</button>
+    <div class="shifts-today">
+      <div class="shifts-header">
+        Уже работают сегодня <span class="sh-count" id="shiftCount">0</span>
+      </div>
+      <div id="shiftsListToday"></div>
+    </div>
+  </div>
+  <div class="success-screen" id="successScreen">
+    <div class="success-icon">✓</div>
+    <div class="success-title">Смена начата!</div>
+    <div class="success-sub">Вы зарегистрированы в системе.<br>Можно приступать к работе.</div>
+    <div class="success-info" id="successInfo"></div>
+    <button class="btn-back" onclick="showForm()">← Зарегистрировать другого оператора</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+// ⚠️ ЗАМЕНИТЕ на URL вашего бэкенда с Render.com
+// Пример: const API = 'https://callcenter-backend.onrender.com'
+const API = window.BACKEND_URL || 'https://ВАШ-ПРОЕКТ.onrender.com';
+
+function today(){return new Date().toISOString().split('T')[0];}
+function fmtDate(d){if(!d)return'';const[y,m,day]=d.split('-');return`${day}.${m}.${y}`;}
+function updateClock(){
+  const now=new Date();
+  document.getElementById('dateVal').textContent=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('timeVal').textContent=now.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+async function loadConfig(){
+  try{
+    const r=await fetch(`${API}/api/config`,{credentials:'include'});
+    const {operators,numbers,projects}=await r.json();
+    const fill=(id,list,ph)=>{document.getElementById(id).innerHTML=`<option value="">${ph}</option>`+list.map(v=>`<option value="${v}">${v}</option>`).join('');};
+    fill('opSelect',operators,'— выберите своё имя —');
+    fill('numSelect',numbers,'— выберите номер —');
+    fill('projSelect',projects,'— выберите проект —');
+  }catch(e){toast('Ошибка подключения к серверу',true);}
+}
+async function loadShiftsToday(){
+  try{
+    const r=await fetch(`${API}/api/shifts?date=${today()}`,{credentials:'include'});
+    const shifts=await r.json();
+    document.getElementById('shiftCount').textContent=shifts.length;
+    const el=document.getElementById('shiftsListToday');
+    if(!shifts.length){el.innerHTML=`<div style="padding:14px 16px;font-size:11px;color:var(--muted)">Пока никто не начал смену</div>`;return;}
+    el.innerHTML=shifts.map(s=>`<div class="shift-row"><div><div class="sr-op">${s.operator}</div><div class="sr-proj">${s.project}</div></div><div class="sr-num">№ ${s.number}</div></div>`).join('');
+  }catch(e){}
+}
+async function startShift(){
+  const operator=document.getElementById('opSelect').value;
+  const number=document.getElementById('numSelect').value;
+  const project=document.getElementById('projSelect').value;
+  const date=today();
+  if(!operator){toast('Выберите своё имя',true);return;}
+  if(!number){toast('Выберите операторский номер',true);return;}
+  if(!project){toast('Выберите проект',true);return;}
+  const btn=document.getElementById('btnStart');
+  btn.disabled=true;btn.textContent='Сохранение...';
+  try{
+    const r=await fetch(`${API}/api/shifts`,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({operator,number,project,date})});
+    const data=await r.json();
+    if(!r.ok){toast(data.error||'Ошибка',true);btn.disabled=false;btn.innerHTML='🟢 &nbsp;Начать смену';return;}
+    document.getElementById('successInfo').innerHTML=`
+      <div class="info-row"><span class="ik">Оператор</span><span class="iv">${operator}</span></div>
+      <div class="info-row"><span class="ik">Номер</span><span class="iv">${number}</span></div>
+      <div class="info-row"><span class="ik">Проект</span><span class="iv">${project}</span></div>
+      <div class="info-row"><span class="ik">Дата</span><span class="iv">${fmtDate(date)}</span></div>`;
+    document.getElementById('formArea').classList.add('hide');
+    document.getElementById('successScreen').classList.add('show');
+  }catch(e){toast('Ошибка сети',true);btn.disabled=false;btn.innerHTML='🟢 &nbsp;Начать смену';}
+}
+function showForm(){
+  document.getElementById('formArea').classList.remove('hide');
+  document.getElementById('successScreen').classList.remove('show');
+  document.getElementById('btnStart').disabled=false;
+  document.getElementById('btnStart').innerHTML='🟢 &nbsp;Начать смену';
+  ['opSelect','numSelect','projSelect'].forEach(id=>document.getElementById(id).value='');
+  loadShiftsToday();
+}
+function toast(msg,isErr=false){
+  const el=document.getElementById('toast');el.textContent=msg;el.className=isErr?'error show':'show';
+  clearTimeout(window._t);window._t=setTimeout(()=>el.className='',3500);
+}
+updateClock();setInterval(updateClock,1000);
+loadConfig();loadShiftsToday();setInterval(loadShiftsToday,20000);
+</script>
+</body>
+</html>

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Панель администратора — CallCenter</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Unbounded:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0a0c10;--surface:#111318;--surface2:#181c24;--border:#1e2430;--accent:#00e5a0;--accent2:#0091ff;--accent3:#ff6b35;--warn:#ffb830;--text:#e8edf5;--muted:#5a6478;--danger:#ff4560;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,160,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,160,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+  /* LOGIN */
+  #loginScreen{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;align-items:center;justify-content:center;}
+  #loginScreen.hidden{display:none;}
+  .login-card{position:relative;z-index:1;width:100%;max-width:360px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:40px;box-shadow:0 24px 80px rgba(0,0,0,0.6);}
+  .login-logo{text-align:center;margin-bottom:28px;}
+  .login-logo .badge{display:inline-block;background:rgba(0,229,160,0.1);border:1px solid rgba(0,229,160,0.3);color:var(--accent);font-size:10px;letter-spacing:3px;padding:4px 12px;border-radius:20px;margin-bottom:10px;font-family:'Unbounded',sans-serif;}
+  .login-logo h1{font-family:'Unbounded',sans-serif;font-size:19px;font-weight:700;line-height:1.3;}
+  .login-logo p{font-size:11px;color:var(--muted);margin-top:6px;}
+  .login-input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Space Mono',monospace;font-size:14px;padding:13px 16px;border-radius:10px;outline:none;margin-bottom:13px;transition:border-color 0.2s;}
+  .login-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,160,0.1);}
+  .login-btn{width:100%;padding:14px;background:var(--accent);color:#000;border:none;border-radius:10px;font-family:'Unbounded',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;letter-spacing:1px;}
+  .login-btn:hover{background:#00ffb3;transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,229,160,0.3);}
+  .login-error{color:var(--danger);font-size:11px;margin-top:8px;display:none;}
+
+  /* LAYOUT */
+  #sidebar{position:fixed;top:0;left:0;bottom:0;width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:10;}
+  .sidebar-logo{padding:22px 20px 18px;border-bottom:1px solid var(--border);}
+  .sidebar-logo .ltag{font-family:'Unbounded',sans-serif;font-size:9px;font-weight:800;letter-spacing:3px;color:var(--accent);text-transform:uppercase;display:block;margin-bottom:3px;}
+  .sidebar-logo .lname{font-family:'Unbounded',sans-serif;font-size:14px;font-weight:700;line-height:1.3;}
+  .sidebar-logo .lrole{font-size:10px;color:var(--muted);margin-top:3px;}
+  .op-link{margin:10px 14px;display:flex;align-items:center;gap:8px;padding:9px 13px;background:rgba(0,229,160,0.06);border:1px solid rgba(0,229,160,0.2);border-radius:8px;font-size:11px;color:var(--accent);text-decoration:none;transition:all 0.2s;}
+  .op-link:hover{background:rgba(0,229,160,0.12);}
+  .nav-list{list-style:none;padding:10px 0;flex:1;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;cursor:pointer;font-size:12px;color:var(--muted);border-left:3px solid transparent;transition:all 0.2s;user-select:none;}
+  .nav-item:hover{color:var(--text);background:rgba(255,255,255,0.03);}
+  .nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(0,229,160,0.06);}
+  .nav-icon{font-size:15px;width:20px;text-align:center;}
+  .nav-sep{height:1px;background:var(--border);margin:6px 20px;}
+  .sidebar-footer{padding:12px 20px;border-top:1px solid var(--border);}
+  .logout-btn{background:none;border:none;color:var(--muted);font-family:'Space Mono',monospace;font-size:10px;cursor:pointer;transition:color 0.2s;}
+  .logout-btn:hover{color:var(--danger);}
+  #main{margin-left:220px;min-height:100vh;position:relative;z-index:1;}
+  .topbar{padding:16px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(10,12,16,0.85);backdrop-filter:blur(10px);position:sticky;top:0;z-index:5;}
+  .page-title{font-family:'Unbounded',sans-serif;font-size:16px;font-weight:600;}
+  .date-badge{font-size:11px;color:var(--muted);background:var(--surface2);border:1px solid var(--border);padding:5px 11px;border-radius:6px;letter-spacing:1px;}
+  .page{display:none;padding:24px 28px;}
+  .page.active{display:block;}
+
+  /* COMPONENTS */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:13px;margin-bottom:22px;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:17px;position:relative;overflow:hidden;transition:border-color 0.2s,transform 0.2s;}
+  .stat-card:hover{border-color:var(--card-accent,var(--accent));transform:translateY(-2px);}
+  .stat-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--card-accent,var(--accent));}
+  .stat-card .label{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+  .stat-card .value{font-family:'Unbounded',sans-serif;font-size:24px;font-weight:700;color:var(--card-accent,var(--accent));line-height:1;}
+  .stat-card .sub{font-size:10px;color:var(--muted);margin-top:5px;}
+  .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:18px;}
+  .table-head{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+  .table-head h3{font-family:'Unbounded',sans-serif;font-size:12px;font-weight:600;}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  thead tr{background:var(--surface2);}
+  th{padding:10px 13px;text-align:left;font-size:9px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;}
+  td{padding:11px 13px;border-bottom:1px solid rgba(30,36,48,0.5);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:rgba(255,255,255,0.02);}
+  .rank-badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-family:'Unbounded',sans-serif;font-size:10px;font-weight:700;}
+  .rank-1{background:rgba(255,184,48,0.2);color:var(--warn);border:1px solid var(--warn);}
+  .rank-2{background:rgba(0,145,255,0.15);color:var(--accent2);border:1px solid var(--accent2);}
+  .rank-3{background:rgba(0,229,160,0.12);color:var(--accent);border:1px solid var(--accent);}
+  .rank-other{background:var(--surface2);color:var(--muted);border:1px solid var(--border);}
+  .chip{display:inline-block;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;}
+  .chip-blue{background:rgba(0,145,255,0.15);color:var(--accent2);}
+  .bonus-val{color:var(--warn);font-weight:700;font-family:'Unbounded',sans-serif;font-size:11px;}
+  .shift-tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;border-radius:5px;background:rgba(0,229,160,0.07);border:1px solid rgba(0,229,160,0.18);color:var(--accent);}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;}
+  .dot.warn{background:var(--warn);}
+  .conv-bar{display:flex;align-items:center;gap:7px;}
+  .conv-track{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;min-width:50px;}
+  .conv-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:2px;}
+  .conv-pct{font-size:11px;color:var(--accent);font-weight:700;min-width:30px;text-align:right;}
+  .form-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;max-width:520px;}
+  .form-card h2{font-family:'Unbounded',sans-serif;font-size:13px;margin-bottom:4px;}
+  .form-desc{font-size:11px;color:var(--muted);margin-bottom:18px;line-height:1.6;}
+  .form-row{margin-bottom:14px;}
+  .form-row label{display:block;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+  .form-row input,.form-row select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Space Mono',monospace;font-size:13px;padding:9px 12px;border-radius:8px;outline:none;transition:border-color 0.2s;}
+  .form-row input:focus,.form-row select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,160,0.08);}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:8px;border:none;cursor:pointer;font-family:'Space Mono',monospace;font-size:11px;font-weight:700;letter-spacing:1px;transition:all 0.2s;text-transform:uppercase;}
+  .btn-primary{background:var(--accent);color:#000;}
+  .btn-primary:hover{background:#00ffb3;transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,229,160,0.3);}
+  .btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+  .btn-secondary:hover{border-color:var(--accent);color:var(--accent);}
+  .btn-danger{background:rgba(255,69,96,0.12);color:var(--danger);border:1px solid rgba(255,69,96,0.25);}
+  .btn-danger:hover{background:rgba(255,69,96,0.22);}
+  .filter-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:flex-end;}
+  .filter-group{display:flex;flex-direction:column;gap:5px;}
+  .filter-group label{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+  .filter-group select,.filter-group input{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Space Mono',monospace;font-size:12px;padding:7px 10px;border-radius:7px;outline:none;min-width:120px;}
+  .section-title{font-family:'Unbounded',sans-serif;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:13px;margin-top:22px;}
+  .empty-state{text-align:center;padding:32px;color:var(--muted);font-size:12px;}
+  .empty-state .ei{font-size:26px;margin-bottom:10px;}
+  #bonusPreview{display:none;margin-bottom:13px;padding:11px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:11px;}
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:100;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+  .modal-overlay.open{display:flex;}
+  .modal-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;width:90%;max-width:420px;animation:modalIn 0.2s ease;}
+  @keyframes modalIn{from{transform:scale(0.95);opacity:0}to{transform:scale(1);opacity:1}}
+  .modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;}
+  #toast{position:fixed;bottom:18px;right:18px;background:var(--surface);border:1px solid var(--accent);color:var(--accent);padding:10px 16px;border-radius:8px;font-size:12px;z-index:999;transform:translateY(60px);opacity:0;transition:all 0.3s;pointer-events:none;max-width:300px;}
+  #toast.show{transform:translateY(0);opacity:1;}
+  #toast.error{border-color:var(--danger);color:var(--danger);}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .page.active>*{animation:fadeIn 0.25s ease both;}
+  ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(0,229,160,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,160,0.03) 1px,transparent 1px);background-size:40px 40px;"></div>
+  <div style="position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);width:500px;height:500px;background:radial-gradient(circle,rgba(0,229,160,0.07) 0%,transparent 70%);"></div>
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="badge">Admin Panel</div>
+      <h1>CallCenter<br>Monitor</h1>
+      <p>Панель руководителя</p>
+    </div>
+    <input class="login-input" type="password" id="loginPwd" placeholder="Введите пароль" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" onclick="doLogin()">🔐 Войти</button>
+    <div class="login-error" id="loginErr">Неверный пароль</div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <span class="ltag">Admin Panel</span>
+    <span class="lname">CallCenter<br>Monitor</span>
+    <div class="lrole">🔐 Руководитель</div>
+  </div>
+  <a class="op-link" id="opLink" href="/operator.html" target="_blank">🟢 Форма оператора ↗</a>
+  <ul class="nav-list">
+    <li class="nav-item active" onclick="goPage('dashboard')"><span class="nav-icon">📊</span>Дашборд</li>
+    <li class="nav-item" onclick="goPage('report')"><span class="nav-icon">📋</span>Ввод данных</li>
+    <li class="nav-item" onclick="goPage('shifts')"><span class="nav-icon">🟢</span>Смены</li>
+    <li class="nav-item" onclick="goPage('import')"><span class="nav-icon">📥</span>Импорт CSV</li>
+    <div class="nav-sep"></div>
+    <li class="nav-item" onclick="goPage('settings')"><span class="nav-icon">⚙️</span>Настройки</li>
+  </ul>
+  <div class="sidebar-footer">
+    <button class="logout-btn" onclick="doLogout()">🚪 Выйти</button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <div class="topbar">
+    <div class="page-title" id="topbarTitle">Дашборд</div>
+    <div class="date-badge" id="currentDate"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="pg-dashboard" class="page active">
+    <div class="stat-grid" id="dashStats"></div>
+    <div class="section-title">ТОП операторов</div>
+    <div class="table-wrap">
+      <div class="table-head">
+        <h3>Рейтинг по Passed Forms</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+          <div class="filter-group"><label>Проект</label>
+            <select id="dashProject" onchange="renderDashboard()"><option value="">Все</option></select>
+          </div>
+          <div class="filter-group"><label>Дата</label>
+            <input type="date" id="dashDate" onchange="renderDashboard()">
+          </div>
+        </div>
+      </div>
+      <div id="dashTable"></div>
+    </div>
+    <div class="section-title">Статистика за месяц</div>
+    <div class="table-wrap">
+      <div class="table-head"><h3>Сводный отчёт</h3></div>
+      <div id="monthTable"></div>
+    </div>
+  </div>
+
+  <!-- REPORT -->
+  <div id="pg-report" class="page">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div class="form-card">
+        <h2>Добавить данные о звонках</h2>
+        <p class="form-desc">Система определит оператора по номеру и дате смены.</p>
+        <div class="form-row"><label>Операторский номер</label>
+          <select id="repNumber" onchange="updateBonusPreview()"><option value="">— выберите номер —</option></select>
+        </div>
+        <div class="form-row"><label>Дата</label><input type="date" id="repDate"></div>
+        <div class="form-grid">
+          <div class="form-row"><label>Всего звонков</label><input type="number" id="repTotal" min="0" placeholder="0"></div>
+          <div class="form-row"><label>Passed Forms</label><input type="number" id="repPassed" min="0" placeholder="0" oninput="updateBonusPreview()"></div>
+        </div>
+        <div class="form-row"><label>Отказы</label><input type="number" id="repRefusals" min="0" placeholder="0"></div>
+        <div id="bonusPreview"><div style="color:var(--muted);font-size:9px;letter-spacing:1px;margin-bottom:4px;">ПРЕДВАРИТЕЛЬНЫЙ РАСЧЁТ</div><div class="bonus-val" id="bonusPreviewVal"></div></div>
+        <button class="btn btn-primary" onclick="addCallRecord()">💾 Сохранить</button>
+      </div>
+      <div>
+        <div class="section-title" style="margin-top:0;">Формула бонуса</div>
+        <div class="table-wrap"><table><thead><tr><th>Passed Forms</th><th>Ставка</th></tr></thead><tbody>
+          <tr><td>0</td><td style="color:var(--muted)">0 сум</td></tr>
+          <tr><td>1–34</td><td style="color:var(--accent2)">400/анк.</td></tr>
+          <tr><td>35–49</td><td style="color:var(--accent)">700/анк.</td></tr>
+          <tr><td style="color:var(--warn)">50+</td><td style="color:var(--warn)">1 000/анк.</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+    <div class="section-title">История записей</div>
+    <div class="table-wrap">
+      <div class="table-head">
+        <h3>Все записи о звонках</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+          <div class="filter-group"><label>От</label><input type="date" id="rfFrom" onchange="renderReportTable()"></div>
+          <div class="filter-group"><label>До</label><input type="date" id="rfTo" onchange="renderReportTable()"></div>
+          <div class="filter-group"><label>Проект</label><select id="rfProject" onchange="renderReportTable()"><option value="">Все</option></select></div>
+        </div>
+      </div>
+      <div id="reportTable"></div>
+    </div>
+  </div>
+
+  <!-- SHIFTS -->
+  <div id="pg-shifts" class="page">
+    <div class="filter-bar">
+      <div class="filter-group"><label>Дата</label><input type="date" id="sfDate" onchange="renderShiftsPage()"></div>
+      <div class="filter-group"><label>Проект</label><select id="sfProject" onchange="renderShiftsPage()"><option value="">Все</option></select></div>
+    </div>
+    <div class="table-wrap"><div id="shiftsTable"></div></div>
+  </div>
+
+  <!-- IMPORT -->
+  <div id="pg-import" class="page">
+    <div class="form-card">
+      <h2>Импорт из CSV</h2>
+      <p class="form-desc">Загрузите .csv файл.<br>Обязательные колонки: <strong style="color:var(--accent)">Operator Number, Date, Total Calls, Passed Forms, Refusals</strong></p>
+      <div style="border:2px dashed var(--border);border-radius:10px;padding:24px;text-align:center;cursor:pointer;background:var(--surface2);font-size:12px;color:var(--muted);transition:all 0.2s;" onclick="document.getElementById('fileInput').click()" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="font-size:28px;margin-bottom:8px;">📂</div>
+        <div>Нажмите для выбора CSV файла</div>
+        <div style="font-size:10px;margin-top:5px;color:var(--muted)">Excel → Файл → Сохранить как → CSV (UTF-8)</div>
+      </div>
+      <input type="file" id="fileInput" accept=".csv" style="display:none" onchange="importCSV(this)">
+      <div id="importLog" style="display:none;margin-top:13px;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:11px;line-height:1.8;"></div>
+    </div>
+    <div class="section-title">Пример формата</div>
+    <div class="form-card" style="max-width:100%;">
+      <pre style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:13px;font-size:11px;color:var(--accent);overflow-x:auto;">Operator Number,Date,Total Calls,Passed Forms,Refusals
+101,2025-01-15,45,32,8
+102,2025-01-15,60,51,5</pre>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="pg-settings" class="page">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <div class="form-card">
+          <h2>Операторы</h2>
+          <div style="display:flex;gap:8px;margin-bottom:12px;">
+            <input type="text" id="newOperator" placeholder="Имя оператора" style="flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Space Mono',monospace;font-size:12px;padding:8px 11px;border-radius:7px;outline:none;" onkeydown="if(event.key==='Enter')addOperator()">
+            <button class="btn btn-primary" onclick="addOperator()" style="padding:8px 13px;">+</button>
+          </div>
+          <div id="operatorList"></div>
+        </div>
+        <div class="form-card" style="margin-top:16px;">
+          <h2>Операторские номера</h2>
+          <div style="display:flex;gap:8px;margin-bottom:12px;">
+            <input type="text" id="newNumber" placeholder="Номер (напр. 101)" style="flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Space Mono',monospace;font-size:12px;padding:8px 11px;border-radius:7px;outline:none;" onkeydown="if(event.key==='Enter')addNumber()">
+            <button class="btn btn-primary" onclick="addNumber()" style="padding:8px 13px;">+</button>
+          </div>
+          <div id="numberList"></div>
+        </div>
+      </div>
+      <div>
+        <div class="form-card">
+          <h2>Проекты</h2>
+          <div style="display:flex;gap:8px;margin-bottom:12px;">
+            <input type="text" id="newProject" placeholder="Название проекта" style="flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Space Mono',monospace;font-size:12px;padding:8px 11px;border-radius:7px;outline:none;" onkeydown="if(event.key==='Enter')addProject()">
+            <button class="btn btn-primary" onclick="addProject()" style="padding:8px 13px;">+</button>
+          </div>
+          <div id="projectList"></div>
+        </div>
+        <div class="form-card" style="margin-top:16px;">
+          <h2>Управление данными</h2>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
+            <button class="btn btn-secondary" onclick="exportCSV()">📤 Экспорт в CSV</button>
+            <button class="btn btn-danger" onclick="document.getElementById('resetModal').classList.add('open')">🗑️ Сбросить смены и звонки</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div class="modal-overlay" id="resetModal">
+  <div class="modal-box">
+    <div style="font-family:'Unbounded',sans-serif;font-size:13px;margin-bottom:14px;">⚠️ Сброс данных</div>
+    <p style="font-size:12px;color:var(--muted);line-height:1.8;">Удалятся все записи звонков и смены. Настройки сохранятся.</p>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="document.getElementById('resetModal').classList.remove('open')">Отмена</button>
+      <button class="btn btn-danger" onclick="resetData()">Да, сбросить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ⚠️ ЗАМЕНИТЕ на URL вашего бэкенда с Render.com
+const API = window.BACKEND_URL || 'https://ВАШ-ПРОЕКТ.onrender.com';
+
+// ── HELPERS ──────────────────────────────────────────────────
+function today(){return new Date().toISOString().split('T')[0];}
+function fmtDate(d){if(!d)return'—';const p=String(d).split('T')[0].split('-');return`${p[2]}.${p[1]}.${p[0]}`;}
+function calcBonus(p){p=parseInt(p)||0;if(!p)return 0;if(p<=34)return p*400;if(p<=49)return p*700;return p*1000;}
+function fmtBonus(n){return n.toLocaleString('ru-RU')+' сум';}
+function rateLabel(p){p=parseInt(p)||0;if(!p)return'0';if(p<=34)return'400/анк.';if(p<=49)return'700/анк.';return'1 000/анк.';}
+function rankBadge(i){const c=i===1?'rank-1':i===2?'rank-2':i===3?'rank-3':'rank-other';return`<span class="rank-badge ${c}">${i}</span>`;}
+function convBar(pct){const p=Math.min(100,Math.round(pct||0));return`<div class="conv-bar"><div class="conv-track"><div class="conv-fill" style="width:${p}%"></div></div><div class="conv-pct">${p}%</div></div>`;}
+function emptyState(msg='Нет данных'){return`<div class="empty-state"><div class="ei">📭</div>${msg}</div>`;}
+function toast(msg,isErr=false){const el=document.getElementById('toast');el.textContent=msg;el.className=isErr?'error show':'show';clearTimeout(window._t);window._t=setTimeout(()=>el.className='',3500);}
+
+async function api(method,url,body){
+  const opts={method,credentials:'include',headers:{'Content-Type':'application/json'}};
+  if(body)opts.body=JSON.stringify(body);
+  return fetch(`${API}${url}`,opts);
+}
+
+// ── AUTH ──────────────────────────────────────────────────────
+async function doLogin(){
+  const pwd=document.getElementById('loginPwd').value;
+  const r=await api('POST','/api/auth/login',{password:pwd});
+  if(r.ok){document.getElementById('loginScreen').classList.add('hidden');init();}
+  else{document.getElementById('loginErr').style.display='block';}
+}
+async function doLogout(){await api('POST','/api/auth/logout');location.reload();}
+async function checkAuth(){
+  try{const r=await fetch(`${API}/api/auth/check`,{credentials:'include'});const d=await r.json();if(d.is_admin){document.getElementById('loginScreen').classList.add('hidden');init();}}catch(e){}
+}
+
+// ── CONFIG ────────────────────────────────────────────────────
+let cfg={operators:[],numbers:[],projects:[]};
+async function loadConfig(){
+  const r=await fetch(`${API}/api/config`,{credentials:'include'});
+  cfg=await r.json();
+  // populate selects
+  const sel=(id,list,ph)=>{const el=document.getElementById(id);if(!el)return;const c=el.value;el.innerHTML=`<option value="">${ph}</option>`+list.map(v=>`<option value="${v}">${v}</option>`).join('');if(c)el.value=c;};
+  sel('repNumber',cfg.numbers,'— выберите номер —');
+  ['dashProject','rfProject','sfProject'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const c=el.value;el.innerHTML=`<option value="">Все</option>`+cfg.projects.map(p=>`<option value="${p}">${p}</option>`).join('');if(c)el.value=c;});
+}
+
+// ── NAV ───────────────────────────────────────────────────────
+const pageTitles={dashboard:'Дашборд',report:'Ввод данных',shifts:'Смены',import:'Импорт CSV',settings:'Настройки'};
+function goPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('pg-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{if(n.getAttribute('onclick')===`goPage('${id}')`)n.classList.add('active');});
+  document.getElementById('topbarTitle').textContent=pageTitles[id];
+  if(id==='dashboard')renderDashboard();
+  if(id==='report')renderReportPage();
+  if(id==='shifts')renderShiftsPage();
+  if(id==='settings')renderSettings();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────
+async function renderDashboard(){
+  await loadConfig();
+  let date=document.getElementById('dashDate').value;
+  if(!date){document.getElementById('dashDate').value=today();date=today();}
+  const proj=document.getElementById('dashProject').value;
+  let url=`/api/dashboard?date=${date}`;
+  if(proj)url+=`&project=${encodeURIComponent(proj)}`;
+  const r=await fetch(`${API}${url}`,{credentials:'include'});
+  const data=await r.json();
+  const s=data.day.summary;
+  document.getElementById('dashStats').innerHTML=`
+    <div class="stat-card" style="--card-accent:var(--accent)"><div class="label">Звонков (день)</div><div class="value">${s.total_calls}</div><div class="sub">${fmtDate(date)}</div></div>
+    <div class="stat-card" style="--card-accent:var(--accent2)"><div class="label">Passed Forms</div><div class="value">${s.passed_forms}</div><div class="sub">за день</div></div>
+    <div class="stat-card" style="--card-accent:var(--danger)"><div class="label">Отказы</div><div class="value">${s.refusals}</div><div class="sub">за день</div></div>
+    <div class="stat-card" style="--card-accent:var(--warn)"><div class="label">Бонусы</div><div class="value" style="font-size:17px">${Math.round(s.total_bonus/1000)}K</div><div class="sub">${fmtBonus(s.total_bonus)}</div></div>
+    <div class="stat-card" style="--card-accent:#a78bfa"><div class="label">Конверсия</div><div class="value" style="color:#a78bfa">${s.conversion}%</div><div class="sub">passed/total</div></div>
+    <div class="stat-card" style="--card-accent:var(--accent3)"><div class="label">Операторов</div><div class="value" style="color:var(--accent3)">${s.active_operators}</div><div class="sub">активных</div></div>
+  `;
+  const rk=data.day.ranking;
+  document.getElementById('dashTable').innerHTML=!rk.length?emptyState('Нет данных за выбранный день'):`<table><thead><tr><th>Ранг</th><th>Оператор</th><th>Звонков</th><th>Passed</th><th>Отказы</th><th>Конверсия</th><th>Бонус</th></tr></thead><tbody>${rk.map((r,i)=>`<tr><td>${rankBadge(i+1)}</td><td><span class="shift-tag"><span class="dot ${i===0?'warn':''}"></span>${r.operator}</span></td><td>${r.total_calls}</td><td><strong style="color:var(--accent)">${r.passed_forms}</strong></td><td style="color:var(--danger)">${r.refusals}</td><td>${convBar(r.conversion)}</td><td class="bonus-val">${fmtBonus(r.bonus)}</td></tr>`).join('')}</tbody></table>`;
+  const mk=data.month.ranking;
+  document.getElementById('monthTable').innerHTML=!mk.length?emptyState('Нет данных за месяц'):`<table><thead><tr><th>Ранг</th><th>Оператор</th><th>Дней</th><th>Звонков</th><th>Passed</th><th>Отказы</th><th>Конверсия</th><th>Бонус Σ</th></tr></thead><tbody>${mk.map((r,i)=>`<tr><td>${rankBadge(i+1)}</td><td><span class="shift-tag"><span class="dot ${i===0?'warn':''}"></span>${r.operator}</span></td><td style="color:var(--muted)">${r.days}</td><td>${r.total_calls}</td><td><strong style="color:var(--accent)">${r.passed_forms}</strong></td><td style="color:var(--danger)">${r.refusals}</td><td>${convBar(r.conversion)}</td><td class="bonus-val">${fmtBonus(r.bonus)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ── REPORT ────────────────────────────────────────────────────
+function renderReportPage(){loadConfig();if(!document.getElementById('repDate').value)document.getElementById('repDate').value=today();renderReportTable();}
+function updateBonusPreview(){const p=parseInt(document.getElementById('repPassed').value)||0;const pr=document.getElementById('bonusPreview');if(p>0){document.getElementById('bonusPreviewVal').textContent=`${p} × ${rateLabel(p)} = ${fmtBonus(calcBonus(p))}`;pr.style.display='block';}else pr.style.display='none';}
+async function addCallRecord(){
+  const number=document.getElementById('repNumber').value,date=document.getElementById('repDate').value;
+  if(!number||!date){toast('Укажите номер и дату',true);return;}
+  const r=await api('POST','/api/calls',{number,date,total_calls:parseInt(document.getElementById('repTotal').value)||0,passed_forms:parseInt(document.getElementById('repPassed').value)||0,refusals:parseInt(document.getElementById('repRefusals').value)||0});
+  if(r.ok){toast('Сохранено');['repTotal','repPassed','repRefusals'].forEach(id=>document.getElementById(id).value='');document.getElementById('bonusPreview').style.display='none';renderReportTable();}
+  else{const d=await r.json();toast(d.error||'Ошибка',true);}
+}
+async function deleteCall(id){await api('DELETE',`/api/calls/${id}`);toast('Удалено');renderReportTable();}
+async function renderReportTable(){
+  const from=document.getElementById('rfFrom').value,to=document.getElementById('rfTo').value,proj=document.getElementById('rfProject').value;
+  let url='/api/calls?';if(from)url+=`date_from=${from}&`;if(to)url+=`date_to=${to}&`;if(proj)url+=`project=${encodeURIComponent(proj)}&`;
+  const r=await fetch(`${API}${url}`,{credentials:'include'});const calls=await r.json();
+  const el=document.getElementById('reportTable');
+  if(!calls.length){el.innerHTML=emptyState();return;}
+  el.innerHTML=`<table><thead><tr><th>Дата</th><th>Оператор</th><th>Номер</th><th>Проект</th><th>Звонков</th><th>Passed</th><th>Отказы</th><th>Конверсия</th><th>Бонус</th><th></th></tr></thead><tbody>${calls.map(c=>{const cv=c.total_calls>0?c.passed_forms/c.total_calls*100:0;return`<tr><td style="color:var(--muted)">${fmtDate(c.date)}</td><td>${c.operator?`<span class="shift-tag"><span class="dot"></span>${c.operator}</span>`:`<span style="color:var(--danger);font-size:10px">Не найден</span>`}</td><td style="font-family:'Unbounded',sans-serif;color:var(--accent2);font-size:10px">${c.number}</td><td>${c.project?`<span class="chip chip-blue">${c.project}</span>`:'—'}</td><td>${c.total_calls}</td><td><strong style="color:var(--accent)">${c.passed_forms}</strong></td><td style="color:var(--danger)">${c.refusals}</td><td>${convBar(cv)}</td><td class="bonus-val">${fmtBonus(c.bonus)}</td><td><button class="btn btn-danger" style="padding:3px 8px;font-size:10px;" onclick="deleteCall(${c.id})">✕</button></td></tr>`;}).join('')}</tbody></table>`;
+}
+
+// ── SHIFTS ────────────────────────────────────────────────────
+async function renderShiftsPage(){
+  loadConfig();if(!document.getElementById('sfDate').value)document.getElementById('sfDate').value=today();
+  const date=document.getElementById('sfDate').value,proj=document.getElementById('sfProject').value;
+  let shifts=(await (await fetch(`${API}/api/shifts?date=${date}`,{credentials:'include'})).json());
+  if(proj)shifts=shifts.filter(s=>s.project===proj);
+  const el=document.getElementById('shiftsTable');
+  if(!shifts.length){el.innerHTML=emptyState('Нет смен');return;}
+  el.innerHTML=`<table><thead><tr><th>Оператор</th><th>Номер</th><th>Проект</th><th>Дата</th><th></th></tr></thead><tbody>${shifts.map(s=>`<tr><td><span class="shift-tag"><span class="dot"></span>${s.operator}</span></td><td style="font-family:'Unbounded',sans-serif;color:var(--accent2);font-size:10px">${s.number}</td><td><span class="chip chip-blue">${s.project}</span></td><td style="color:var(--muted)">${fmtDate(s.date)}</td><td><button class="btn btn-danger" style="padding:3px 8px;font-size:10px;" onclick="deleteShift(${s.id})">Удалить</button></td></tr>`).join('')}</tbody></table>`;
+}
+async function deleteShift(id){await api('DELETE',`/api/shifts/${id}`);toast('Удалено');renderShiftsPage();}
+
+// ── SETTINGS ──────────────────────────────────────────────────
+async function renderSettings(){
+  await loadConfig();
+  const rl=(elId,items,delFn)=>{const el=document.getElementById(elId);if(!items.length){el.innerHTML=`<div style="color:var(--muted);font-size:11px;">Список пуст</div>`;return;}el.innerHTML=items.map(v=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;margin-bottom:5px;font-size:12px;"><span>${v}</span><button class="btn btn-danger" style="padding:3px 8px;font-size:10px;" onclick="${delFn}('${encodeURIComponent(v)}')">✕</button></div>`).join('');};
+  rl('operatorList',cfg.operators,'deleteOperator');
+  rl('numberList',cfg.numbers,'deleteNumber');
+  rl('projectList',cfg.projects,'deleteProject');
+}
+async function addOperator(){const v=document.getElementById('newOperator').value.trim();if(!v)return;const r=await api('POST','/api/settings/operators',{name:v});if(r.ok){document.getElementById('newOperator').value='';toast('Добавлено');loadConfig().then(renderSettings);}else toast((await r.json()).error,true);}
+async function addNumber(){const v=document.getElementById('newNumber').value.trim();if(!v)return;const r=await api('POST','/api/settings/numbers',{number:v});if(r.ok){document.getElementById('newNumber').value='';toast('Добавлено');loadConfig().then(renderSettings);}else toast((await r.json()).error,true);}
+async function addProject(){const v=document.getElementById('newProject').value.trim();if(!v)return;const r=await api('POST','/api/settings/projects',{name:v});if(r.ok){document.getElementById('newProject').value='';toast('Добавлено');loadConfig().then(renderSettings);}else toast((await r.json()).error,true);}
+async function deleteOperator(n){await api('DELETE',`/api/settings/operators/${n}`);toast('Удалено');loadConfig().then(renderSettings);}
+async function deleteNumber(n){await api('DELETE',`/api/settings/numbers/${n}`);toast('Удалено');loadConfig().then(renderSettings);}
+async function deleteProject(n){await api('DELETE',`/api/settings/projects/${n}`);toast('Удалено');loadConfig().then(renderSettings);}
+
+// ── IMPORT CSV ────────────────────────────────────────────────
+function importCSV(input){
+  const file=input.files[0];if(!file)return;
+  const log=document.getElementById('importLog');log.style.display='block';log.style.color='var(--accent)';log.textContent='⏳ Обработка...';
+  const reader=new FileReader();
+  reader.onload=async e=>{
+    const lines=e.target.result.trim().split('\n');
+    if(lines.length<2){log.textContent='❌ Файл пустой';return;}
+    const h=lines[0].split(',').map(x=>x.trim().replace(/"/g,'').toLowerCase());
+    const iN=h.findIndex(x=>x.includes('operator number')||x==='number');
+    const iD=h.findIndex(x=>x.includes('date'));
+    const iT=h.findIndex(x=>x.includes('total'));
+    const iP=h.findIndex(x=>x.includes('passed'));
+    const iR=h.findIndex(x=>x.includes('refusal'));
+    if(iN<0||iD<0){log.style.color='var(--danger)';log.textContent='❌ Не найдены обязательные колонки';return;}
+    let added=0,skipped=0;
+    for(let i=1;i<lines.length;i++){
+      const c=lines[i].split(',').map(x=>x.trim().replace(/"/g,''));
+      if(!c[iN]||!c[iD]){skipped++;continue;}
+      const r=await api('POST','/api/calls',{number:c[iN],date:c[iD],total_calls:parseInt(c[iT])||0,passed_forms:parseInt(c[iP])||0,refusals:parseInt(c[iR])||0});
+      r.ok?added++:skipped++;
+    }
+    log.innerHTML=`✅ Готово! Добавлено/обновлено: ${added}, пропущено: ${skipped}`;
+    toast(`Импорт: ${added} записей`);
+  };
+  reader.readAsText(file,'utf-8');input.value='';
+}
+
+// ── EXPORT ────────────────────────────────────────────────────
+function exportCSV(){window.open(`${API}/api/export/csv`,'_blank');}
+
+// ── RESET ─────────────────────────────────────────────────────
+async function resetData(){
+  await api('POST','/api/reset');
+  document.getElementById('resetModal').classList.remove('open');
+  toast('Данные сброшены');renderDashboard();
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+function init(){
+  document.getElementById('currentDate').textContent=new Date().toLocaleDateString('ru-RU',{day:'2-digit',month:'long',year:'numeric'});
+  loadConfig();renderDashboard();
+}
+checkAuth();
+</script>
+</body>
+</html>
