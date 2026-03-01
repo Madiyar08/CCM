@@ -2,8 +2,7 @@ import os
 from flask import Flask, request, jsonify, session
 from flask_cors import CORS
 from functools import wraps
-import psycopg2
-from psycopg2.extras import RealDictCursor
+import psycopg
 from urllib.parse import urlparse
 import csv
 import io
@@ -24,7 +23,7 @@ CORS(app, origins=[
 
 # ── DATABASE ────────────────────────────────────────────────
 def get_db():
-    conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+    conn = psycopg.connect(DATABASE_URL, row_factory=psycopg.rows.dict_row)
     return conn
 
 def init_db():
