@@ -114,7 +114,7 @@ function updateClock(){
 }
 async function loadConfig(){
   try{
-    const r=await fetch(`${API}/api/config`,{credentials:'include'});
+    const r=await fetch(`${API}/api/config`);
     const {operators,numbers,projects}=await r.json();
     const fill=(id,list,ph)=>{document.getElementById(id).innerHTML=`<option value="">${ph}</option>`+list.map(v=>`<option value="${v}">${v}</option>`).join('');};
     fill('opSelect',operators,'— выберите своё имя —');
@@ -124,7 +124,7 @@ async function loadConfig(){
 }
 async function loadShiftsToday(){
   try{
-    const r=await fetch(`${API}/api/shifts?date=${today()}`,{credentials:'include'});
+    const r=await fetch(`${API}/api/shifts?date=${today()}`);
     const shifts=await r.json();
     document.getElementById('shiftCount').textContent=shifts.length;
     const el=document.getElementById('shiftsListToday');

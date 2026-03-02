@@ -330,7 +330,7 @@ function emptyState(msg='Нет данных'){return`<div class="empty-state"><
 function toast(msg,isErr=false){const el=document.getElementById('toast');el.textContent=msg;el.className=isErr?'error show':'show';clearTimeout(window._t);window._t=setTimeout(()=>el.className='',3500);}
 
 async function api(method,url,body){
-  const opts={method,credentials:'include',headers:{'Content-Type':'application/json'}};
+  const opts={method,headers:{'Content-Type':'application/json'}};
   if(body)opts.body=JSON.stringify(body);
   return fetch(`${API}${url}`,opts);
 }
@@ -344,13 +344,13 @@ async function doLogin(){
 }
 async function doLogout(){await api('POST','/api/auth/logout');location.reload();}
 async function checkAuth(){
-  try{const r=await fetch(`${API}/api/auth/check`,{credentials:'include'});const d=await r.json();if(d.is_admin){document.getElementById('loginScreen').classList.add('hidden');init();}}catch(e){}
+  try{const r=await fetch(`${API}/api/auth/check`);const d=await r.json();if(d.is_admin){document.getElementById('loginScreen').classList.add('hidden');init();}}catch(e){}
 }
 
 // ── CONFIG ────────────────────────────────────────────────────
 let cfg={operators:[],numbers:[],projects:[]};
 async function loadConfig(){
-  const r=await fetch(`${API}/api/config`,{credentials:'include'});
+  const r=await fetch(`${API}/api/config`);
   cfg=await r.json();
   // populate selects
   const sel=(id,list,ph)=>{const el=document.getElementById(id);if(!el)return;const c=el.value;el.innerHTML=`<option value="">${ph}</option>`+list.map(v=>`<option value="${v}">${v}</option>`).join('');if(c)el.value=c;};
@@ -380,7 +380,8 @@ async function renderDashboard(){
   const proj=document.getElementById('dashProject').value;
   let url=`/api/dashboard?date=${date}`;
   if(proj)url+=`&project=${encodeURIComponent(proj)}`;
-  const r=await fetch(`${API}${url}`,{credentials:'include'});
+  const r=await fetch(`${API}${url}`
+  );
   const data=await r.json();
   const s=data.day.summary;
   document.getElementById('dashStats').innerHTML=`

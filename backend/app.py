@@ -14,11 +14,10 @@ ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'admin123')
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
 
 # Allow CORS from Vercel frontend
-CORS(app, origins=[
-    os.environ.get('FRONTEND_URL', '*'),
-    'http://localhost:3000',
-    'http://127.0.0.1:5500',
-], supports_credentials=True)
+CORS(app, 
+    origins="*",
+    supports_credentials=False
+)
 
 
 # ── DATABASE ────────────────────────────────────────────────
